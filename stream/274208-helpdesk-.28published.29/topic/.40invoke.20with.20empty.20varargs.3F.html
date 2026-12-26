@@ -1,0 +1,83 @@
+<html>
+<head><meta charset="utf-8"><title>@invoke with empty varargs? · helpdesk (published) · Zulip Chat Archive</title></head>
+<h2>Stream: <a href="https://juliacommunity.github.io/zulip-archive/stream/274208-helpdesk-.28published.29/index.html">helpdesk (published)</a></h2>
+<h3>Topic: <a href="https://juliacommunity.github.io/zulip-archive/stream/274208-helpdesk-.28published.29/topic/.40invoke.20with.20empty.20varargs.3F.html">@invoke with empty varargs?</a></h3>
+
+<hr>
+
+<base href="https://julialang.zulipchat.com">
+
+<head><link href="https://juliacommunity.github.io/zulip-archive/style.css" rel="stylesheet"></head>
+
+<a name="649953612"></a>
+<h4><a href="https://julialang.zulipchat.com#narrow/stream/274208-helpdesk%20%28published%29/topic/%40invoke%20with%20empty%20varargs%3F/near/649953612" class="zl"><img src="https://juliacommunity.github.io/zulip-archive/assets/img/zulip.svg" alt="view this post on Zulip" style="width:20px;height:20px;"></a> iago-lito <a href="https://juliacommunity.github.io/zulip-archive/stream/274208-helpdesk-.28published.29/topic/.40invoke.20with.20empty.20varargs.3F.html#649953612">(Dec 14 2026 at 12:48)</a>:</h4>
+<p>I think I understand how this works:</p>
+<div class="codehilite" data-code-language="Julia"><pre><span></span><code><span class="n">f</span><span class="p">(</span><span class="n">input</span><span class="o">::</span><span class="kt">Any</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">println</span><span class="p">(</span><span class="s">"general: </span><span class="si">$input</span><span class="s">"</span><span class="p">)</span>
+<span class="k">function</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">input</span><span class="o">::</span><span class="kt">Real</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@invoke</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">input</span><span class="o">::</span><span class="kt">Any</span><span class="p">)</span>
+<span class="w">    </span><span class="n">println</span><span class="p">(</span><span class="s">"special"</span><span class="p">)</span>
+<span class="k">end</span>
+<span class="n">f</span><span class="p">(</span><span class="ss">:a</span><span class="p">)</span><span class="w"> </span><span class="c"># general</span>
+<span class="n">f</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="c"># general + special</span>
+</code></pre></div>
+<p>But I don't understand why this fails?</p>
+<div class="codehilite" data-code-language="Julia"><pre><span></span><code><span class="n">g</span><span class="p">(</span><span class="n">input</span><span class="o">::</span><span class="kt">Any</span><span class="p">,</span><span class="w"> </span><span class="n">args</span><span class="o">...</span><span class="p">;</span><span class="w"> </span><span class="n">kwargs</span><span class="o">...</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">println</span><span class="p">(</span><span class="s">"general: </span><span class="si">$input</span><span class="s">, </span><span class="si">$args</span><span class="s">, </span><span class="si">$kwargs</span><span class="s">"</span><span class="p">)</span>
+<span class="k">function</span><span class="w"> </span><span class="n">g</span><span class="p">(</span><span class="n">input</span><span class="o">::</span><span class="kt">Real</span><span class="p">,</span><span class="w"> </span><span class="n">args</span><span class="o">...</span><span class="p">;</span><span class="w"> </span><span class="n">kwargs</span><span class="o">...</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@invoke</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">input</span><span class="o">::</span><span class="kt">Any</span><span class="p">,</span><span class="w"> </span><span class="n">args</span><span class="o">...</span><span class="p">;</span><span class="w"> </span><span class="n">kwargs</span><span class="o">...</span><span class="p">)</span>
+<span class="w">    </span><span class="n">println</span><span class="p">(</span><span class="s">"special"</span><span class="p">)</span>
+<span class="k">end</span>
+<span class="n">g</span><span class="p">(</span><span class="ss">:a</span><span class="p">)</span><span class="w"> </span><span class="c"># general</span>
+<span class="n">g</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="c"># MethodError: no method matching Typeof()</span>
+</code></pre></div>
+<p>I have tried feeding more information (like <code>::Any</code>) to <code>@invoke</code> with no luck. Is it not supposed to also work with varargs?</p>
+
+
+
+<a name="649961613"></a>
+<h4><a href="https://julialang.zulipchat.com#narrow/stream/274208-helpdesk%20%28published%29/topic/%40invoke%20with%20empty%20varargs%3F/near/649961613" class="zl"><img src="https://juliacommunity.github.io/zulip-archive/assets/img/zulip.svg" alt="view this post on Zulip" style="width:20px;height:20px;"></a> Daniel Wennberg <a href="https://juliacommunity.github.io/zulip-archive/stream/274208-helpdesk-.28published.29/topic/.40invoke.20with.20empty.20varargs.3F.html#649961613">(Dec 14 2026 at 13:16)</a>:</h4>
+<p><code>@invoke</code> doesn't deal with splatting at all. It literally ends up splatting into <code>Core.Typeof</code>, which will only work if the splatted iterable has exactly one element.</p>
+<div class="codehilite" data-code-language="Julia console"><pre><span></span><code><span class="gp">julia&gt;</span><span class="w"> </span><span class="nd">@macroexpand</span><span class="w"> </span><span class="nd">@invoke</span><span class="w"> </span><span class="n">g</span><span class="p">(</span><span class="n">input</span><span class="p">,</span><span class="w"> </span><span class="n">args</span><span class="o">...</span><span class="p">)</span>
+<span class="go">:(Core.invoke(g, Base.Tuple{Core.Typeof(input), Core.Typeof(args...)}, input, args...))</span>
+</code></pre></div>
+<p>Seems like a simple oversight.</p>
+
+
+
+<a name="649962815"></a>
+<h4><a href="https://julialang.zulipchat.com#narrow/stream/274208-helpdesk%20%28published%29/topic/%40invoke%20with%20empty%20varargs%3F/near/649962815" class="zl"><img src="https://juliacommunity.github.io/zulip-archive/assets/img/zulip.svg" alt="view this post on Zulip" style="width:20px;height:20px;"></a> iago-lito <a href="https://juliacommunity.github.io/zulip-archive/stream/274208-helpdesk-.28published.29/topic/.40invoke.20with.20empty.20varargs.3F.html#649962815">(Dec 14 2026 at 13:20)</a>:</h4>
+<p>I see, thanks. Do you mean an oversight on my end or an oversight in <code>@invoke</code>? (if so then I guess I'd report)</p>
+
+
+
+<a name="649962955"></a>
+<h4><a href="https://julialang.zulipchat.com#narrow/stream/274208-helpdesk%20%28published%29/topic/%40invoke%20with%20empty%20varargs%3F/near/649962955" class="zl"><img src="https://juliacommunity.github.io/zulip-archive/assets/img/zulip.svg" alt="view this post on Zulip" style="width:20px;height:20px;"></a> Daniel Wennberg <a href="https://juliacommunity.github.io/zulip-archive/stream/274208-helpdesk-.28published.29/topic/.40invoke.20with.20empty.20varargs.3F.html#649962955">(Dec 14 2026 at 13:20)</a>:</h4>
+<p>Oversight in the implementation, worth reporting</p>
+
+
+
+<a name="649962965"></a>
+<h4><a href="https://julialang.zulipchat.com#narrow/stream/274208-helpdesk%20%28published%29/topic/%40invoke%20with%20empty%20varargs%3F/near/649962965" class="zl"><img src="https://juliacommunity.github.io/zulip-archive/assets/img/zulip.svg" alt="view this post on Zulip" style="width:20px;height:20px;"></a> iago-lito <a href="https://juliacommunity.github.io/zulip-archive/stream/274208-helpdesk-.28published.29/topic/.40invoke.20with.20empty.20varargs.3F.html#649962965">(Dec 14 2026 at 13:20)</a>:</h4>
+<p>I can work around it using <code>invoke(g, Tuple{Any, Vararg}, input, args...; kwargs)</code> in the meantime.</p>
+
+
+
+<a name="649971144"></a>
+<h4><a href="https://julialang.zulipchat.com#narrow/stream/274208-helpdesk%20%28published%29/topic/%40invoke%20with%20empty%20varargs%3F/near/649971144" class="zl"><img src="https://juliacommunity.github.io/zulip-archive/assets/img/zulip.svg" alt="view this post on Zulip" style="width:20px;height:20px;"></a> Daniel Wennberg <a href="https://juliacommunity.github.io/zulip-archive/stream/274208-helpdesk-.28published.29/topic/.40invoke.20with.20empty.20varargs.3F.html#649971144">(Dec 14 2026 at 13:44)</a>:</h4>
+<p>I think the most semantically appropriate invocation (i.e., what the fixed <code>@invoke</code> ought to do) would be <code>invoke(g, Tuple{Any, Core.Typeof.(args)...}, input, args...; kwargs)</code>, but given the set of methods in your example they're of course equivalent.</p>
+
+
+
+<a name="650235608"></a>
+<h4><a href="https://julialang.zulipchat.com#narrow/stream/274208-helpdesk%20%28published%29/topic/%40invoke%20with%20empty%20varargs%3F/near/650235608" class="zl"><img src="https://juliacommunity.github.io/zulip-archive/assets/img/zulip.svg" alt="view this post on Zulip" style="width:20px;height:20px;"></a> iago-lito <a href="https://juliacommunity.github.io/zulip-archive/stream/274208-helpdesk-.28published.29/topic/.40invoke.20with.20empty.20varargs.3F.html#650235608">(Dec 15 2026 at 08:15)</a>:</h4>
+<p>fix on the way : <a href="https://github.com/JuliaLang/julia/pull/65697">https://github.com/JuliaLang/julia/pull/65697</a> &lt;3</p>
+
+
+
+<a name="650320739"></a>
+<h4><a href="https://julialang.zulipchat.com#narrow/stream/274208-helpdesk%20%28published%29/topic/%40invoke%20with%20empty%20varargs%3F/near/650320739" class="zl"><img src="https://juliacommunity.github.io/zulip-archive/assets/img/zulip.svg" alt="view this post on Zulip" style="width:20px;height:20px;"></a> Daniel Wennberg <a href="https://juliacommunity.github.io/zulip-archive/stream/274208-helpdesk-.28published.29/topic/.40invoke.20with.20empty.20varargs.3F.html#650320739">(Dec 15 2026 at 13:54)</a>:</h4>
+<p>Great! Left a comment about some subtleties to consider</p>
+
+
+
+<hr><p>Last updated: Dec 26 2026 at 11:11 UTC</p>
+</html>
