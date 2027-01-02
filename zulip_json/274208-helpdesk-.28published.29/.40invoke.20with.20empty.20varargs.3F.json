@@ -1,0 +1,50 @@
+[
+    {
+        "content": "<p>I think I understand how this works:</p>\n<div class=\"codehilite\" data-code-language=\"Julia\"><pre><span></span><code><span class=\"n\">f</span><span class=\"p\">(</span><span class=\"n\">input</span><span class=\"o\">::</span><span class=\"kt\">Any</span><span class=\"p\">)</span><span class=\"w\"> </span><span class=\"o\">=</span><span class=\"w\"> </span><span class=\"n\">println</span><span class=\"p\">(</span><span class=\"s\">\"general: </span><span class=\"si\">$input</span><span class=\"s\">\"</span><span class=\"p\">)</span>\n<span class=\"k\">function</span><span class=\"w\"> </span><span class=\"n\">f</span><span class=\"p\">(</span><span class=\"n\">input</span><span class=\"o\">::</span><span class=\"kt\">Real</span><span class=\"p\">)</span>\n<span class=\"w\">    </span><span class=\"nd\">@invoke</span><span class=\"w\"> </span><span class=\"n\">f</span><span class=\"p\">(</span><span class=\"n\">input</span><span class=\"o\">::</span><span class=\"kt\">Any</span><span class=\"p\">)</span>\n<span class=\"w\">    </span><span class=\"n\">println</span><span class=\"p\">(</span><span class=\"s\">\"special\"</span><span class=\"p\">)</span>\n<span class=\"k\">end</span>\n<span class=\"n\">f</span><span class=\"p\">(</span><span class=\"ss\">:a</span><span class=\"p\">)</span><span class=\"w\"> </span><span class=\"c\"># general</span>\n<span class=\"n\">f</span><span class=\"p\">(</span><span class=\"mi\">5</span><span class=\"p\">)</span><span class=\"w\"> </span><span class=\"c\"># general + special</span>\n</code></pre></div>\n<p>But I don't understand why this fails?</p>\n<div class=\"codehilite\" data-code-language=\"Julia\"><pre><span></span><code><span class=\"n\">g</span><span class=\"p\">(</span><span class=\"n\">input</span><span class=\"o\">::</span><span class=\"kt\">Any</span><span class=\"p\">,</span><span class=\"w\"> </span><span class=\"n\">args</span><span class=\"o\">...</span><span class=\"p\">;</span><span class=\"w\"> </span><span class=\"n\">kwargs</span><span class=\"o\">...</span><span class=\"p\">)</span><span class=\"w\"> </span><span class=\"o\">=</span><span class=\"w\"> </span><span class=\"n\">println</span><span class=\"p\">(</span><span class=\"s\">\"general: </span><span class=\"si\">$input</span><span class=\"s\">, </span><span class=\"si\">$args</span><span class=\"s\">, </span><span class=\"si\">$kwargs</span><span class=\"s\">\"</span><span class=\"p\">)</span>\n<span class=\"k\">function</span><span class=\"w\"> </span><span class=\"n\">g</span><span class=\"p\">(</span><span class=\"n\">input</span><span class=\"o\">::</span><span class=\"kt\">Real</span><span class=\"p\">,</span><span class=\"w\"> </span><span class=\"n\">args</span><span class=\"o\">...</span><span class=\"p\">;</span><span class=\"w\"> </span><span class=\"n\">kwargs</span><span class=\"o\">...</span><span class=\"p\">)</span>\n<span class=\"w\">    </span><span class=\"nd\">@invoke</span><span class=\"w\"> </span><span class=\"n\">f</span><span class=\"p\">(</span><span class=\"n\">input</span><span class=\"o\">::</span><span class=\"kt\">Any</span><span class=\"p\">,</span><span class=\"w\"> </span><span class=\"n\">args</span><span class=\"o\">...</span><span class=\"p\">;</span><span class=\"w\"> </span><span class=\"n\">kwargs</span><span class=\"o\">...</span><span class=\"p\">)</span>\n<span class=\"w\">    </span><span class=\"n\">println</span><span class=\"p\">(</span><span class=\"s\">\"special\"</span><span class=\"p\">)</span>\n<span class=\"k\">end</span>\n<span class=\"n\">g</span><span class=\"p\">(</span><span class=\"ss\">:a</span><span class=\"p\">)</span><span class=\"w\"> </span><span class=\"c\"># general</span>\n<span class=\"n\">g</span><span class=\"p\">(</span><span class=\"mi\">5</span><span class=\"p\">)</span><span class=\"w\"> </span><span class=\"c\"># MethodError: no method matching Typeof()</span>\n</code></pre></div>\n<p>I have tried feeding more information (like <code>::Any</code>) to <code>@invoke</code> with no luck. Is it not supposed to also work with varargs?</p>",
+        "id": 649953612,
+        "sender_full_name": "iago-lito",
+        "timestamp": 1797252522
+    },
+    {
+        "content": "<p><code>@invoke</code> doesn't deal with splatting at all. It literally ends up splatting into <code>Core.Typeof</code>, which will only work if the splatted iterable has exactly one element.</p>\n<div class=\"codehilite\" data-code-language=\"Julia console\"><pre><span></span><code><span class=\"gp\">julia&gt;</span><span class=\"w\"> </span><span class=\"nd\">@macroexpand</span><span class=\"w\"> </span><span class=\"nd\">@invoke</span><span class=\"w\"> </span><span class=\"n\">g</span><span class=\"p\">(</span><span class=\"n\">input</span><span class=\"p\">,</span><span class=\"w\"> </span><span class=\"n\">args</span><span class=\"o\">...</span><span class=\"p\">)</span>\n<span class=\"go\">:(Core.invoke(g, Base.Tuple{Core.Typeof(input), Core.Typeof(args...)}, input, args...))</span>\n</code></pre></div>\n<p>Seems like a simple oversight.</p>",
+        "id": 649961613,
+        "sender_full_name": "Daniel Wennberg",
+        "timestamp": 1797254175
+    },
+    {
+        "content": "<p>I see, thanks. Do you mean an oversight on my end or an oversight in <code>@invoke</code>? (if so then I guess I'd report)</p>",
+        "id": 649962815,
+        "sender_full_name": "iago-lito",
+        "timestamp": 1797254404
+    },
+    {
+        "content": "<p>Oversight in the implementation, worth reporting</p>",
+        "id": 649962955,
+        "sender_full_name": "Daniel Wennberg",
+        "timestamp": 1797254428
+    },
+    {
+        "content": "<p>I can work around it using <code>invoke(g, Tuple{Any, Vararg}, input, args...; kwargs)</code> in the meantime.</p>",
+        "id": 649962965,
+        "sender_full_name": "iago-lito",
+        "timestamp": 1797254430
+    },
+    {
+        "content": "<p>I think the most semantically appropriate invocation (i.e., what the fixed <code>@invoke</code> ought to do) would be <code>invoke(g, Tuple{Any, Core.Typeof.(args)...}, input, args...; kwargs)</code>, but given the set of methods in your example they're of course equivalent.</p>",
+        "id": 649971144,
+        "sender_full_name": "Daniel Wennberg",
+        "timestamp": 1797255898
+    },
+    {
+        "content": "<p>fix on the way : <a href=\"https://github.com/JuliaLang/julia/pull/65697\">https://github.com/JuliaLang/julia/pull/65697</a> &lt;3</p>",
+        "id": 650235608,
+        "sender_full_name": "iago-lito",
+        "timestamp": 1797322521
+    },
+    {
+        "content": "<p>Great! Left a comment about some subtleties to consider</p>",
+        "id": 650320739,
+        "sender_full_name": "Daniel Wennberg",
+        "timestamp": 1797342870
+    }
+]
